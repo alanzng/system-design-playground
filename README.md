@@ -11,7 +11,7 @@ Each walkthrough follows the usual interview order:
 5. Deep dives
 6. Trade-offs
 
-Problems included: **URL Shortener**, **Rate Limiter**, **Chat App**, **News Feed**, **Web Crawler**.
+Problems included: **URL Shortener**, **Rate Limiter**, **Notification System**, **Chat App**, **News Feed**, **Web Crawler**, **Key-Value Store**.
 
 ## Run it
 
