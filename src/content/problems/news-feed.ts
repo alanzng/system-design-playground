@@ -86,30 +86,45 @@ feed_cache   user_id → [post_id, …]     (Redis list / sorted set, capped ~50
     },
     {
       phase: 'architecture',
-      title: 'Naive: build the feed on read',
-      prompt: 'Start simple: how would you build the feed when the user opens the app?',
-      answer: `**Fan-out on read (pull):**
-1. The feed service asks the **social graph** "whom do I follow?" and gets ~200 IDs.
-2. It fetches recent posts from each author through the **post service**.
-3. It merges and sorts them, then returns the top 20.
+      title: 'The write path: posting',
+      prompt: 'Start with the easy half. What does it take to publish a post?',
+      answer: `Clients talk to stateless services behind a **load balancer**:
+1. \`POST /posts\` → **post service** validates the post and assigns a time-sortable \`post_id\`.
+2. It writes the post to the **post DB** (sharded by \`post_id\` or \`author_id\`).
+3. The author gets **201** right away.
 
-Posting is trivial: just insert the post.
-
-**Problem:** every feed open does ~200 lookups + a merge, at **35k feeds/s → ~7M lookups/s**, and latency suffers. Feeds are read far more often than written, so we should do this work **ahead of time**.`,
+At ~1.7k posts/s this is easy. The hard part is the read side: turning millions of posts into each person's feed.`,
       diagram: {
         addNodes: [
           { id: 'client', label: 'Clients', kind: 'client', x: 0, y: 2, note: 'Mobile and web apps.' },
           { id: 'lb', label: 'Load Balancer', kind: 'lb', x: 1, y: 2 },
           { id: 'posts', label: 'Post Service', kind: 'service', x: 2, y: 1, note: 'Creates and serves posts.' },
           { id: 'postDb', label: 'Post DB', kind: 'db', x: 2, y: 0, note: 'Posts keyed by time-sortable ID.' },
-          { id: 'feed', label: 'Feed Service', kind: 'service', x: 2, y: 2, note: 'Builds and serves home feeds.' },
-          { id: 'graph', label: 'Social Graph', kind: 'db', x: 4, y: 3, note: 'Who follows whom, indexed in both directions.' },
         ],
         addEdges: [
           { from: 'client', to: 'lb' },
           { from: 'lb', to: 'posts', label: 'create post' },
-          { from: 'lb', to: 'feed', label: 'get feed' },
           { from: 'posts', to: 'postDb' },
+        ],
+      },
+    },
+    {
+      phase: 'architecture',
+      title: 'Naive read path: build the feed on read',
+      prompt: 'Now the feed. How would you build it when the user opens the app, using only what exists so far?',
+      answer: `**Fan-out on read (pull):**
+1. The **feed service** asks the **social graph** "whom do I follow?" and gets ~200 IDs.
+2. It fetches recent posts from each author through the **post service**.
+3. It merges and sorts them, then returns the top 20.
+
+**Problem:** every feed open does ~200 lookups + a merge, at **35k feeds/s → ~7M lookups/s**, and latency suffers. Feeds are read far more often than written, so we should do this work **ahead of time**.`,
+      diagram: {
+        addNodes: [
+          { id: 'feed', label: 'Feed Service', kind: 'service', x: 2, y: 2, note: 'Builds and serves home feeds.' },
+          { id: 'graph', label: 'Social Graph', kind: 'db', x: 4, y: 3, note: 'Who follows whom, indexed in both directions.' },
+        ],
+        addEdges: [
+          { from: 'lb', to: 'feed', label: 'get feed' },
           { from: 'feed', to: 'graph', label: 'followees' },
           { from: 'feed', to: 'posts', label: 'fetch posts' },
         ],

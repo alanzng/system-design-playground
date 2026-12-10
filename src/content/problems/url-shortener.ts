@@ -36,12 +36,12 @@ export const urlShortener: Problem = {
       phase: 'estimation',
       title: 'Traffic',
       prompt: 'Assume 100M new URLs per day. Estimate writes/sec and reads/sec.',
-      answer: `Assumptions: **100M writes/day**, read:write = **100:1**, ~**100k seconds/day** (86,400 rounded).
+      answer: `Assumptions: **100M writes/day**, read:write = **100:1**, **86,400 s/day** (round to ~100k for quick mental maths).
 
 | | Per day | Per second | Peak (×2) |
 |---|---|---|---|
-| Writes | 100M | 100M / 100k ≈ **1.2k/s** | ~2.4k/s |
-| Reads | 10B | 10B / 100k ≈ **116k/s** | ~230k/s |
+| Writes | 100M | 100M / 86.4k ≈ **1.2k/s** | ~2.4k/s |
+| Reads | 10B | 10B / 86.4k ≈ **116k/s** | ~230k/s |
 
 Takeaway: writes are easy, but **reads need caching and horizontal scale**.`,
     },
@@ -56,7 +56,7 @@ Takeaway: writes are easy, but **reads need caching and horizontal scale**.`,
 - 62⁶ ≈ 57 billion. Not enough for 180B.
 - 62⁷ ≈ **3.5 trillion**, which is about 20× headroom. ✅ **7 characters.**
 
-**Cache size:** if 20% of links get most clicks (80/20), cache the daily hot set: ~1B distinct links read/day × 20% × 500 B ≈ **100 GB**, which a small Redis cluster handles.
+**Cache size (80/20 rule):** the textbook upper bound caches 20% of daily requests: 10B × 20% × 500 B ≈ **1 TB**. Many of those requests repeat the same links, so the real hot set is smaller. If you *assume* ~1B distinct links are read per day, 20% of them is ~**100 GB**. Either fits a sharded Redis cluster, so state your assumption.
 
 **Bandwidth:** 116k reads/s × 500 B ≈ **58 MB/s** out.`,
     },
@@ -165,7 +165,9 @@ Mappings almost never change, so **invalidation is easy**. Evict with **LRU** an
 | **Global counter** | Auto-increment ID → base62 | The counter is a bottleneck and single point of failure. Codes are guessable in sequence. |
 | **Key Generation Service** ✅ | Pre-generate random unique codes offline. Each app server takes a **batch** (e.g. 1,000) into memory. | A server crash wastes its unused batch, which is fine with 3.5T codes. |
 
-**Pick the KGS:** no collision checks on the hot path, no per-request coordination, and the codes aren't guessable. Run the KGS with a replica. App servers keep a local batch, so a short KGS outage doesn't block creates.`,
+**Pick the KGS:** no collision checks on the hot path, no per-request coordination, and the codes aren't guessable.
+
+**Custom aliases:** a user could pick an alias that the KGS later hands out. Prevent it by giving aliases their own namespace (e.g. a different length, or allowing \`-\` only in aliases), or by marking a chosen alias as used in the KGS pool. Either way, generated-code inserts stay conditional (put-if-not-exists) as a safety net. On the very rare conflict, take the next key. Run the KGS with a replica. App servers keep a local batch, so a short KGS outage doesn't block creates.`,
       diagram: {
         addNodes: [{ id: 'kgs', label: 'Key Gen Service', kind: 'service', x: 2, y: 2, note: 'Hands out batches of pre-generated unique codes, so app servers never collide.' }],
         addEdges: [{ from: 'app', to: 'kgs', label: 'fetch batch' }],
@@ -200,7 +202,7 @@ Mappings almost never change, so **invalidation is easy**. Evict with **LRU** an
       answer: `- Use a **distributed KV store** (DynamoDB / Cassandra) with \`code\` as the partition key. With random codes, **hash partitioning** spreads load evenly and gives no hot shards.
 - **Replication factor 3** across availability zones for durability and read availability.
 - Pick **eventual consistency** for reads. A link read a few ms after creation might miss on a replica, so read-your-writes for the creator can go through the leader or a quorum.
-- **Custom aliases** use the same table. A conditional write (\`put if not exists\`) gives you uniqueness.`,
+- **Custom aliases** use the same table. A conditional write (\`put if not exists\`) makes taken aliases fail cleanly with 409. Their namespace keeps them clear of generated codes (see key generation).`,
       diagram: {
         updateNodes: [{ id: 'db', label: 'URL Store (KV)' }],
       },

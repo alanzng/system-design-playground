@@ -118,5 +118,9 @@ describe('real problems', () => {
     it('is valid', () => {
       expect(validateProblem(p)).toEqual([])
     })
+
+    it('grows the diagram over at least 3 architecture steps', () => {
+      expect(p.steps.filter((s) => s.phase === 'architecture' && s.diagram).length).toBeGreaterThanOrEqual(3)
+    })
   })
 })

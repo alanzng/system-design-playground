@@ -93,4 +93,25 @@ describe('Walkthrough', () => {
     expect(screen.getByText('Think reads.')).toBeInTheDocument()
     expect(screen.queryByText('Think writes.')).not.toBeInTheDocument()
   })
+
+  it('scrolls to the top when the step changes, not when only revealing', () => {
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+    const { rerender, onNavigate } = setup({ step: 0, revealed: false })
+    scrollTo.mockClear()
+    rerender(<Walkthrough problem={problem} nav={{ step: 0, revealed: true }} onNavigate={onNavigate} />)
+    expect(scrollTo).not.toHaveBeenCalled()
+    rerender(<Walkthrough problem={problem} nav={{ step: 1, revealed: false }} onNavigate={onNavigate} />)
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    scrollTo.mockRestore()
+  })
+
+  it('after a mouse click on Back, Space goes forward instead of pressing Back again', async () => {
+    const { onNavigate } = setup({ step: 1, revealed: true })
+    const back = screen.getByRole('button', { name: /back/i })
+    await userEvent.click(back)
+    expect(onNavigate).toHaveBeenLastCalledWith({ step: 1, revealed: false })
+    expect(document.activeElement).not.toBe(back)
+    await userEvent.keyboard(' ')
+    expect(onNavigate).toHaveBeenLastCalledWith({ step: 2, revealed: false })
+  })
 })

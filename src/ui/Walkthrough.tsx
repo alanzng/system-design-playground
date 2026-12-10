@@ -4,6 +4,7 @@ import type { Problem } from '../content/types'
 import { Diagram } from '../diagram/Diagram'
 import { diagramAt } from '../diagram/diagramAt'
 import { canNext, canPrev, next, prev, type NavState } from '../nav/navigation'
+import { blurIfPointer } from './blurIfPointer'
 import { PhaseBar } from './PhaseBar'
 import { StepPanel } from './StepPanel'
 
@@ -24,6 +25,11 @@ export function Walkthrough({ problem, nav, onNavigate }: Props) {
   const step = problem.steps[nav.step]
   const view = diagramAt(problem, nav.step, nav.revealed)
   const newNodes = view.nodes.filter((n) => view.highlighted.has(n.id) && n.note)
+
+  // New step: start at its prompt (matters on phones, where the page is one long column).
+  useEffect(() => {
+    window.scrollTo({ top: 0 })
+  }, [nav.step])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -59,13 +65,19 @@ export function Walkthrough({ problem, nav, onNavigate }: Props) {
       </main>
 
       <nav className="controls" aria-label="Step navigation">
-        <button type="button" className="btn btn--secondary" disabled={!canPrev(nav)} onClick={() => onNavigate(prev(nav))}>
+        <button type="button" className="btn btn--secondary" disabled={!canPrev(nav)} onClick={(e) => {
+            blurIfPointer(e)
+            onNavigate(prev(nav))
+          }}>
           <ArrowLeft size={18} aria-hidden /> Back
         </button>
         <span className="controls__hint" aria-hidden>
           <kbd>Space</kbd> / <kbd>→</kbd> next · <kbd>←</kbd> back
         </span>
-        <button type="button" className="btn btn--primary" disabled={!canNext(nav, total)} onClick={() => onNavigate(next(nav, total))}>
+        <button type="button" className="btn btn--primary" disabled={!canNext(nav, total)} onClick={(e) => {
+            blurIfPointer(e)
+            onNavigate(next(nav, total))
+          }}>
           {nav.revealed ? (
             <>
               Next <ArrowRight size={18} aria-hidden />

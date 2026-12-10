@@ -3,6 +3,7 @@ import { useState } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { PHASE_LABELS, type DiagramNode, type Step } from '../content/types'
+import { blurIfPointer } from './blurIfPointer'
 
 interface Props {
   step: Step
@@ -42,7 +43,10 @@ export function StepPanel({ step, index, total, revealed, newNodes }: Props) {
             </p>
           ))}
           {hintsShown < hints.length && (
-            <button type="button" className="btn btn--ghost" onClick={() => setHintsShown((n) => n + 1)}>
+            <button type="button" className="btn btn--ghost" onClick={(e) => {
+                blurIfPointer(e)
+                setHintsShown((n) => n + 1)
+              }}>
               Show hint ({hintsShown + 1}/{hints.length})
             </button>
           )}

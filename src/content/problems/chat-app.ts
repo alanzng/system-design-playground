@@ -80,14 +80,15 @@ Plain REST covers the rest: login, fetch history (\`GET /conversations/{id}/mess
       prompt: 'How do you store messages so that "load the latest 50 messages of this conversation" is fast?',
       answer: `\`\`\`
 messages
-  conversation_id   (partition key)
-  message_id        (clustering key, time-sortable, DESC)
+  (conversation_id, bucket)   (partition key; bucket = e.g. month)
+  message_id                  (clustering key, time-sortable, DESC)
   sender_id, body, media_url, created_at
 
 conversations / group_members
   conversation_id, user_id, last_read_message_id
 \`\`\`
 - Partitioning by **conversation** keeps a chat's messages together. "Latest 50" becomes one sequential read.
+- The **time bucket** keeps partition size bounded. Without it, a years-old busy chat grows one partition forever, which is a known Cassandra anti-pattern. Reading older history walks back through buckets.
 - It's write-heavy and append-only with simple access patterns, so use a **wide-column store** (Cassandra / HBase / ScyllaDB).
 - \`last_read_message_id\` per member powers read receipts and unread counts cheaply.`,
     },
@@ -121,7 +122,7 @@ This works only while **both users are on the same server**. With 1,000+ servers
 
 A **connection registry** (Redis: \`user_id → gateway_id\`) is updated on connect and disconnect.
 
-**Flow:** A's gateway → chat service → persist → look up B in the registry → send to B's gateway over an internal channel (RPC or pub/sub) → push to B. Then ack A with ✓.
+**Flow:** A's gateway → chat service → **persist → ack A with ✓** → look up B in the registry → send to B's gateway over an internal channel (RPC or pub/sub) → push to B. The ✓ means "stored", so it never waits on B.
 
 The LB uses **sticky, long-lived connections**. Spread users with least-connections, and drain gateways gracefully during deploys so millions don't reconnect at once.`,
       diagram: {
@@ -253,7 +254,7 @@ The chat path stays small and fast, and storage scales independently. (With end-
       answer: `**Risks**
 - **Reconnect storms:** a gateway deploy or crash drops ~100k sockets at once. Use jittered exponential backoff on clients and drain gateways gradually.
 - **Connection registry:** it's on every message's path, so shard and replicate it. If it's stale, the message falls back to the offline path and sync fixes it.
-- **Hot conversations:** a busy group's partition gets hot. Bucket by time (\`conversation_id + month\`).
+- **Hot conversations:** a very busy group concentrates writes on one partition (time buckets bound its *size*, not its *heat*). Use per-conversation rate limits, serve recent messages from a cache, and for huge groups switch to the channel model (fan-out on read).
 
 **Trade-offs made**
 - **WebSockets:** low latency, at the cost of stateful servers and harder load balancing.
