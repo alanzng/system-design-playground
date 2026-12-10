@@ -227,6 +227,27 @@ Archive queries are slower and rarer, so they can run on fewer, cheaper machines
 - **Recovery:** a new or restarted replica loads the latest **snapshot** of its index, then replays the stream from the snapshot's offset to catch up.`,
     },
     {
+      phase: 'deep-dive',
+      title: 'Why not just use Elasticsearch?',
+      prompt: 'Elasticsearch already does full-text search with shards and replicas. Would you use it here? Where would it struggle at this scale?',
+      hints: ['How does Elasticsearch make a new document searchable, and what does it do with the pieces afterwards?'],
+      answer: `**Often, yes.** Elasticsearch (or OpenSearch) *is* this design: an inverted index (Lucene) per shard, documents split across shards, replicas, and scatter-gather queries. For most companies, "use Elasticsearch" is the right answer. Interviewers then ask how it works and where it breaks.
+
+**Where a general-purpose engine strains at Twitter's scale**
+- **Freshness under heavy writes:** new documents become searchable on a **refresh** (about every second), which writes a small **segment**. Small segments are then constantly **merged** in the background. At 20k tweets/s in spikes, merging eats CPU and disk I/O. Tweet IDs only increase, so a custom index can simply append to the front of each posting list and never merge to keep time order.
+- **Updates are reindexes:** changing a like count means deleting and re-adding the whole document. That's why fast-changing signals live in a separate counter store.
+- **Paying for unused features:** stored JSON source, flexible mappings and general relevance scoring cost memory and CPU. Tweets are tiny, immutable and mostly searched by recency.
+- **Tail latency and cost:** with hundreds of shards per query, the slowest shard sets latency. At this size, tight control over memory layout and request handling is worth owning.
+
+This is why Twitter built its real-time search, **Earlybird**, on **Lucene** (the library) instead of running a stock engine.
+
+**A sensible split**
+- **Real-time tier:** custom, in-memory, append-only, built for recency.
+- **Archive tier**, or a smaller product's search: Elasticsearch/OpenSearch is a fine choice. Writes are batched, freshness matters less, and operating it is well understood.
+
+**In the interview:** start with Elasticsearch, explain what's inside it, then say what you'd change at extreme scale and why.`,
+    },
+    {
       phase: 'tradeoffs',
       title: 'Bottlenecks and trade-offs',
       prompt: 'Wrap up: what are the bottlenecks, and which trade-offs did you make?',
@@ -236,6 +257,7 @@ Archive queries are slower and rarer, so they can run on fewer, cheaper machines
 - **Spikes** in both tweets and queries. The stream, query cache and replicas absorb them.
 
 **Trade-offs made**
+- **Custom real-time index instead of stock Elasticsearch:** faster indexing and recency queries, but you build and operate it yourself.
 - **Partition by document**, not term: every shard does work for every query, but there's no cross-shard intersection and no hot term shard.
 - **Append-only, time-ordered index:** very fast indexing and "latest" queries, but deletes and edits need a filter until compaction.
 - **Seconds of lag and partial results:** fresh and available rather than perfectly complete.
