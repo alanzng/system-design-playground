@@ -88,6 +88,13 @@ describe('validateProblem', () => {
     expect(validateProblem(p)).toEqual([expect.stringMatching(/nodes db and cache are at the same position/)])
   })
 
+  it('rejects node labels longer than 16 characters (they overflow the box)', () => {
+    const p = withStep(4, { diagram: { addNodes: [{ id: 'q', label: 'A Very Long Label Here', kind: 'queue', x: 5, y: 5 }], updateNodes: [{ id: 'db', label: 'Another Long Label!!' }] } })
+    const errors = validateProblem(p).join('\n')
+    expect(errors).toMatch(/node q label .*longer than 16/)
+    expect(errors).toMatch(/node db label .*longer than 16/)
+  })
+
   it('rejects empty title, prompt or answer', () => {
     const p = withStep(0, { title: ' ', prompt: '', answer: '' })
     const errors = validateProblem(p).join('\n')

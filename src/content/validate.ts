@@ -1,6 +1,9 @@
 import { applyChange, type DiagramState } from '../diagram/diagramAt'
 import { edgeId, PHASES, type Problem } from './types'
 
+/** Longer labels overflow the fixed-width node box. */
+export const MAX_LABEL = 16
+
 /** Returns human-readable errors ("<id> step <n>: ..."); empty means valid. */
 export function validateProblem(p: Problem): string[] {
   const errors: string[] = []
@@ -45,6 +48,10 @@ export function validateProblem(p: Problem): string[] {
       if (remaining.has(n.id)) err(`node ${n.id} already exists`)
       remaining.add(n.id)
     })
+
+    for (const n of [...(change.addNodes ?? []), ...(change.updateNodes ?? [])]) {
+      if (n.label !== undefined && n.label.length > MAX_LABEL) err(`node ${n.id} label "${n.label}" is longer than ${MAX_LABEL} characters`)
+    }
 
     const next = applyChange(state, change)
     const liveEdges = new Set(next.edges.slice(0, next.edges.length - (change.addEdges?.length ?? 0)).map(edgeId))
