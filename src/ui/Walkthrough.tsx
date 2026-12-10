@@ -7,12 +7,14 @@ import { canNext, canPrev, next, prev, type NavState } from '../nav/navigation'
 import { blurIfPointer } from './blurIfPointer'
 import { DiagramDialog } from './DiagramDialog'
 import { PhaseBar } from './PhaseBar'
+import { SearchButton } from './SearchButton'
 import { StepPanel } from './StepPanel'
 
 interface Props {
   problem: Problem
   nav: NavState
   onNavigate: (n: NavState) => void
+  onOpenSearch?: () => void
 }
 
 const isTyping = (t: EventTarget | null) =>
@@ -21,7 +23,7 @@ const isTyping = (t: EventTarget | null) =>
 /** Space/Enter on a focused button or link is left to the browser, which clicks it once. */
 const isActivatable = (t: EventTarget | null) => t instanceof HTMLElement && t.closest('button, a') !== null
 
-export function Walkthrough({ problem, nav, onNavigate }: Props) {
+export function Walkthrough({ problem, nav, onNavigate, onOpenSearch }: Props) {
   const total = problem.steps.length
   const step = problem.steps[nav.step]
   const view = diagramAt(problem, nav.step, nav.revealed)
@@ -59,6 +61,7 @@ export function Walkthrough({ problem, nav, onNavigate }: Props) {
           <span>All problems</span>
         </a>
         <h1 className="topbar__title">{problem.title}</h1>
+        {onOpenSearch && <SearchButton onClick={onOpenSearch} compact />}
       </header>
 
       <PhaseBar current={step.phase} />

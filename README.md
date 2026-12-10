@@ -22,7 +22,7 @@ npm test         # unit tests + validates every problem file
 npm run build    # static site in dist/
 ```
 
-**Keys:** <kbd>Space</kbd> / <kbd>→</kbd> reveal or go to the next step, <kbd>←</kbd> go back. The URL keeps your place (`#/p/<problem>/<step>`, plus `/r` once revealed), so you can refresh or bookmark a step.
+**Keys:** <kbd>Space</kbd> / <kbd>→</kbd> reveal or go to the next step, <kbd>←</kbd> go back. <kbd>⌘</kbd> <kbd>K</kbd> (<kbd>Ctrl</kbd> <kbd>K</kbd> on Windows/Linux) searches problems by name, topic or step. The URL keeps your place (`#/p/<problem>/<step>`, plus `/r` once revealed), so you can refresh or bookmark a step.
 
 ## Add a problem
 
