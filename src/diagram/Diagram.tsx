@@ -1,12 +1,13 @@
 import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useId, useRef, type CSSProperties } from 'react'
 import { edgeId, type DiagramNode } from '../content/types'
 import type { DiagramView } from './diagramAt'
 import { NODE_KINDS } from './nodeIcons'
 
-const CELL_X = 240
+const CELL_X = 270
 const CELL_Y = 120
-const NODE_W = 170
-const NODE_H = 56
+const NODE_W = 200
+const NODE_H = 60
 const PAD = 40
 
 const center = (n: DiagramNode) => ({ x: n.x * CELL_X + NODE_W / 2, y: n.y * CELL_Y + NODE_H / 2 })
@@ -23,6 +24,43 @@ function borderPoint(from: { x: number; y: number }, to: { x: number; y: number 
 const spring = { type: 'spring', stiffness: 260, damping: 26 } as const
 
 export function Diagram({ view }: { view: DiagramView }) {
+  // Unique marker ids: the diagram can be on the page twice (inline + expanded).
+  const uid = useId().replace(/:/g, '')
+  const arrow = `arrow-${uid}`
+  const arrowHl = `arrow-hl-${uid}`
+  const boxRef = useRef<HTMLDivElement>(null)
+
+  const xs = view.nodes.map((n) => n.x * CELL_X)
+  const ys = view.nodes.map((n) => n.y * CELL_Y)
+  const minX = Math.min(...xs) - PAD
+  const minY = Math.min(...ys) - PAD
+  const width = Math.max(...xs) + NODE_W + PAD - minX
+  const height = Math.max(...ys) + NODE_H + PAD - minY
+
+  // When the diagram is wider or taller than its box (phones, expanded view), bring what changed into view.
+  const focus = view.nodes.filter((n) => view.highlighted.has(n.id))
+  const focusKey = focus.map((n) => n.id).join(',')
+  useEffect(() => {
+    const box = boxRef.current
+    const svg = box?.querySelector('svg')
+    if (!box || !svg || focus.length === 0) return
+    const overflowX = box.scrollWidth > box.clientWidth
+    const overflowY = box.scrollHeight > box.clientHeight
+    if (!overflowX && !overflowY) return
+    const boxRect = box.getBoundingClientRect()
+    const svgRect = svg.getBoundingClientRect()
+    const scale = svgRect.width / width
+    const cx = focus.reduce((sum, n) => sum + center(n).x, 0) / focus.length - minX
+    const cy = focus.reduce((sum, n) => sum + center(n).y, 0) / focus.length - minY
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    box.scrollTo({
+      left: overflowX ? svgRect.left - boxRect.left + box.scrollLeft + cx * scale - box.clientWidth / 2 : box.scrollLeft,
+      top: overflowY ? svgRect.top - boxRect.top + box.scrollTop + cy * scale - box.clientHeight / 2 : box.scrollTop,
+      behavior: reduce ? 'auto' : 'smooth',
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-centre only when the highlighted set changes
+  }, [focusKey])
+
   if (view.nodes.length === 0) {
     return (
       <div className="diagram diagram--empty">
@@ -31,26 +69,21 @@ export function Diagram({ view }: { view: DiagramView }) {
     )
   }
 
-  const xs = view.nodes.map((n) => n.x * CELL_X)
-  const ys = view.nodes.map((n) => n.y * CELL_Y)
-  const minX = Math.min(...xs) - PAD
-  const minY = Math.min(...ys) - PAD
-  const width = Math.max(...xs) + NODE_W + PAD - minX
-  const height = Math.max(...ys) + NODE_H + PAD - minY
   const byId = new Map(view.nodes.map((n) => [n.id, n]))
 
   return (
-    <div className="diagram">
+    <div className="diagram" ref={boxRef}>
       <svg
         viewBox={`${minX} ${minY} ${width} ${height}`}
+        style={{ '--vb-w': width } as CSSProperties}
         role="img"
         aria-label={`Architecture diagram: ${view.nodes.map((n) => n.label).join(', ')}`}
       >
         <defs>
-          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <marker id={arrow} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--edge)" />
           </marker>
-          <marker id="arrow-hl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <marker id={arrowHl} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
           </marker>
         </defs>
@@ -71,7 +104,7 @@ export function Diagram({ view }: { view: DiagramView }) {
                   initial={{ pathLength: 0, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }}
                   animate={{ pathLength: 1, x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y }}
                   transition={{ pathLength: { duration: 0.45, delay: 0.15 }, default: spring }}
-                  markerEnd={`url(#${hl ? 'arrow-hl' : 'arrow'})`}
+                  markerEnd={`url(#${hl ? arrowHl : arrow})`}
                 />
                 {e.label && (
                   <motion.text className="edge__label" initial={{ x: mid.x, y: mid.y - 6 }} animate={{ x: mid.x, y: mid.y - 6 }} transition={spring} textAnchor="middle">

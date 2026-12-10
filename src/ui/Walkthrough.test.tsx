@@ -9,6 +9,8 @@ const problem: Problem = {
   id: 'fixture',
   title: 'Fixture Problem',
   summary: 's',
+  difficulty: 'beginner',
+  tags: ['caching'],
   steps: [
     { phase: 'requirements', title: 'Scope', prompt: 'What must it do?', answer: 'Shorten URLs fast.' },
     {
@@ -113,5 +115,55 @@ describe('Walkthrough', () => {
     expect(document.activeElement).not.toBe(back)
     await userEvent.keyboard(' ')
     expect(onNavigate).toHaveBeenLastCalledWith({ step: 2, revealed: false })
+  })
+
+  it('shows overall progress as a progress bar', () => {
+    setup({ step: 1, revealed: false })
+    const bar = screen.getByRole('progressbar', { name: /progress/i })
+    expect(bar).toHaveAttribute('aria-valuenow', '1')
+    expect(bar).toHaveAttribute('aria-valuemax', '3')
+    expect(bar).toHaveAttribute('aria-valuetext', 'Step 2 of 3, not revealed')
+  })
+
+  it('counts a revealed step as done in the progress bar', () => {
+    setup({ step: 1, revealed: true })
+    expect(screen.getByRole('progressbar', { name: /progress/i })).toHaveAttribute('aria-valuenow', '2')
+  })
+
+  it('shows a think-first cue only before reveal', () => {
+    const { rerender, onNavigate } = setup({ step: 0, revealed: false })
+    expect(screen.getByText(/think it through, then press/i)).toBeInTheDocument()
+    rerender(<Walkthrough problem={problem} nav={{ step: 0, revealed: true }} onNavigate={onNavigate} />)
+    expect(screen.queryByText(/think it through, then press/i)).not.toBeInTheDocument()
+  })
+
+  it('scrolls the current phase into view', () => {
+    const spy = vi.fn()
+    Element.prototype.scrollIntoView = spy
+    setup({ step: 1, revealed: false })
+    const current = within(screen.getByRole('list', { name: /interview phases/i })).getByText('Architecture').closest('li')!
+    expect(spy.mock.contexts).toContain(current)
+  })
+
+  it('opens the diagram full screen and closes it with Escape', async () => {
+    setup({ step: 1, revealed: true })
+    await userEvent.click(screen.getByRole('button', { name: /expand diagram/i }))
+    const dialog = screen.getByRole('dialog', { name: /architecture/i })
+    expect(within(dialog).getByText('Cache')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('keeps stepping with the arrow keys while the diagram is expanded', async () => {
+    const { onNavigate } = setup({ step: 2, revealed: false })
+    await userEvent.click(screen.getByRole('button', { name: /expand diagram/i }))
+    onNavigate.mockClear()
+    await userEvent.keyboard('{ArrowRight}')
+    expect(onNavigate).toHaveBeenCalledWith({ step: 2, revealed: true })
+  })
+
+  it('has no expand button while the diagram is empty', () => {
+    setup({ step: 0, revealed: false })
+    expect(screen.queryByRole('button', { name: /expand diagram/i })).not.toBeInTheDocument()
   })
 })

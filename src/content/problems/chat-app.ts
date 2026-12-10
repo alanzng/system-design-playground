@@ -4,6 +4,8 @@ export const chatApp: Problem = {
   id: 'chat-app',
   title: 'Design a Chat App',
   summary: 'WhatsApp-style 1:1 and small-group messaging: real-time delivery, offline users, read receipts, presence and media.',
+  difficulty: 'intermediate',
+  tags: ['WebSockets', 'messaging', 'presence'],
   steps: [
     {
       phase: 'requirements',

@@ -1,5 +1,5 @@
 import { ArrowRight } from '@phosphor-icons/react'
-import type { Problem } from '../content/types'
+import { DIFFICULTY_LABELS, type Problem } from '../content/types'
 import { formatHash } from '../nav/navigation'
 
 export function Home({ problems }: { problems: Problem[] }) {
@@ -20,8 +20,14 @@ export function Home({ problems }: { problems: Problem[] }) {
           {problems.map((p) => (
             <li key={p.id}>
               <a className="card" href={formatHash({ name: 'problem', id: p.id, nav: { step: 0, revealed: false } })}>
+                <span className={`level level--${p.difficulty}`}>{DIFFICULTY_LABELS[p.difficulty]}</span>
                 <h2>{p.title}</h2>
                 <p>{p.summary}</p>
+                <ul className="tags" aria-label="Topics">
+                  {p.tags.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
                 <span className="card__foot">
                   {p.steps.length} steps <ArrowRight size={16} aria-hidden />
                 </span>

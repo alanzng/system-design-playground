@@ -55,10 +55,23 @@ export interface Step {
   diagram?: DiagramChange
 }
 
+export type Difficulty = 'beginner' | 'intermediate' | 'advanced'
+
+export const DIFFICULTIES: Difficulty[] = ['beginner', 'intermediate', 'advanced']
+
+export const DIFFICULTY_LABELS: Record<Difficulty, string> = {
+  beginner: 'Beginner',
+  intermediate: 'Intermediate',
+  advanced: 'Advanced',
+}
+
 export interface Problem {
   id: string
   title: string
   summary: string
+  difficulty: Difficulty
+  /** 1-4 short topic tags shown on the home page */
+  tags: string[]
   steps: Step[]
 }
 

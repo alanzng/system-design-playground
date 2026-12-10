@@ -1,5 +1,5 @@
 import { applyChange, type DiagramState } from '../diagram/diagramAt'
-import { edgeId, PHASES, type Problem } from './types'
+import { DIFFICULTIES, edgeId, PHASES, type Problem } from './types'
 
 /** Longer labels overflow the fixed-width node box. */
 export const MAX_LABEL = 16
@@ -9,6 +9,8 @@ export function validateProblem(p: Problem): string[] {
   const errors: string[] = []
   if (!/^[a-z0-9-]+$/.test(p.id)) errors.push(`${p.id}: id must match [a-z0-9-]+`)
   if (p.steps.length === 0) errors.push(`${p.id}: has no steps`)
+  if (!DIFFICULTIES.includes(p.difficulty)) errors.push(`${p.id}: difficulty must be one of ${DIFFICULTIES.join(', ')}`)
+  if (p.tags.length < 1 || p.tags.length > 4 || p.tags.some((t) => !t.trim())) errors.push(`${p.id}: needs 1-4 tags`)
 
   for (const phase of PHASES) {
     if (!p.steps.some((s) => s.phase === phase)) errors.push(`${p.id}: missing phase ${phase}`)

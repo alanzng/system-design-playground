@@ -4,6 +4,8 @@ export const newsFeed: Problem = {
   id: 'news-feed',
   title: 'Design a News Feed',
   summary: 'A Facebook/Twitter-style home feed: posts from people you follow, ranked and fast. The classic fan-out trade-off.',
+  difficulty: 'intermediate',
+  tags: ['fan-out', 'caching', 'ranking'],
   steps: [
     {
       phase: 'requirements',

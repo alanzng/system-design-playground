@@ -4,6 +4,8 @@ export const urlShortener: Problem = {
   id: 'url-shortener',
   title: 'Design a URL Shortener',
   summary: 'Turn long links into short ones (like bit.ly) and redirect billions of clicks fast. The classic read-heavy warm-up.',
+  difficulty: 'beginner',
+  tags: ['caching', 'key generation', 'read-heavy'],
   steps: [
     {
       phase: 'requirements',
