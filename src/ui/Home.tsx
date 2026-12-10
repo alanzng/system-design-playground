@@ -1,8 +1,9 @@
 import { ArrowRight } from '@phosphor-icons/react'
 import { DIFFICULTY_LABELS, type Problem } from '../content/types'
 import { formatHash } from '../nav/navigation'
+import { SearchButton } from './SearchButton'
 
-export function Home({ problems }: { problems: Problem[] }) {
+export function Home({ problems, onOpenSearch }: { problems: Problem[]; onOpenSearch?: () => void }) {
   return (
     <main className="home">
       <header className="home__header">
@@ -11,6 +12,7 @@ export function Home({ problems }: { problems: Problem[] }) {
         <p className="home__lede">
           Pick a problem. At each step, answer in your head first, then reveal and compare. The architecture grows as you go.
         </p>
+        {onOpenSearch && <SearchButton onClick={onOpenSearch} />}
       </header>
 
       {problems.length === 0 ? (
