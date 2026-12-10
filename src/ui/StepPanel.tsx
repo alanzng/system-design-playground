@@ -54,7 +54,7 @@ export function StepPanel({ step, index, total, revealed, newNodes }: Props) {
           <Markdown remarkPlugins={[remarkGfm]}>{step.answer}</Markdown>
           {newNodes.length > 0 && (
             <div className="added">
-              <h3>Added this step</h3>
+              <h3>New or changed this step</h3>
               <ul>
                 {newNodes.map((n) => (
                   <li key={n.id}>
