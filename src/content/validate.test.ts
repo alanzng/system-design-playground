@@ -10,6 +10,8 @@ const valid = (): Problem => ({
   id: 'fixture',
   title: 'Fixture',
   summary: 's',
+  difficulty: 'beginner',
+  tags: ['caching'],
   steps: [
     step('requirements'),
     step('estimation'),
@@ -93,6 +95,15 @@ describe('validateProblem', () => {
     const errors = validateProblem(p).join('\n')
     expect(errors).toMatch(/node q label .*longer than 16/)
     expect(errors).toMatch(/node db label .*longer than 16/)
+  })
+
+  it('rejects a problem without tags or with more than 4', () => {
+    expect(validateProblem({ ...valid(), tags: [] }).join()).toMatch(/1.4 tags/)
+    expect(validateProblem({ ...valid(), tags: ['a', 'b', 'c', 'd', 'e'] }).join()).toMatch(/1.4 tags/)
+  })
+
+  it('rejects an unknown difficulty', () => {
+    expect(validateProblem({ ...valid(), difficulty: 'easy' as never }).join()).toMatch(/difficulty/)
   })
 
   it('rejects empty title, prompt or answer', () => {

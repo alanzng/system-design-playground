@@ -4,6 +4,8 @@ export const searchAutocomplete: Problem = {
   id: 'search-autocomplete',
   title: 'Design Search Autocomplete',
   summary: 'Suggest the top completions as the user types into a search box, in under 100 ms, using popularity from billions of past searches.',
+  difficulty: 'intermediate',
+  tags: ['trie', 'batch pipeline', 'CDN'],
   steps: [
     {
       phase: 'requirements',

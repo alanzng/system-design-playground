@@ -4,6 +4,8 @@ export const webCrawler: Problem = {
   id: 'web-crawler',
   title: 'Design a Web Crawler',
   summary: 'Crawl a billion pages a month for a search index: politely, without duplicates or traps, and keep pages fresh.',
+  difficulty: 'advanced',
+  tags: ['queues', 'dedup', 'politeness'],
   steps: [
     {
       phase: 'requirements',

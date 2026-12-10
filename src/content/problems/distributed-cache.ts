@@ -4,6 +4,8 @@ export const distributedCache: Problem = {
   id: 'distributed-cache',
   title: 'Design a Distributed Cache',
   summary: 'A Memcached/Redis-style cache cluster in front of your databases: sub-millisecond reads, sharding, eviction, failover, and surviving stampedes and hot keys.',
+  difficulty: 'advanced',
+  tags: ['consistent hashing', 'replication', 'eviction'],
   steps: [
     {
       phase: 'requirements',

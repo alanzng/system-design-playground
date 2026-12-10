@@ -4,6 +4,8 @@ export const keyValueStore: Problem = {
   id: 'key-value-store',
   title: 'Design a Key-Value Store',
   summary: 'A distributed, highly available key-value database in the style of Amazon Dynamo / Cassandra: partitioning, replication, quorums and failure handling.',
+  difficulty: 'advanced',
+  tags: ['CAP', 'quorums', 'replication'],
   steps: [
     {
       phase: 'requirements',

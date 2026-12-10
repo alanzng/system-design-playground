@@ -3,7 +3,7 @@ import type { Problem } from '../content/types'
 import { canNext, canPrev, formatHash, next, parseHash, prev } from './navigation'
 
 const step = { phase: 'requirements' as const, title: 't', prompt: 'p', answer: 'a' }
-const problems: Problem[] = [{ id: 'url-shortener', title: 'U', summary: '', steps: [step, step, step, step] }]
+const problems: Problem[] = [{ id: 'url-shortener', title: 'U', summary: '', difficulty: 'beginner', tags: ['x'], steps: [step, step, step, step] }]
 
 describe('next', () => {
   it('reveals an unrevealed step', () => {

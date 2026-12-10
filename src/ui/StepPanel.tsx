@@ -34,6 +34,12 @@ export function StepPanel({ step, index, total, revealed, newNodes }: Props) {
         <p>{step.prompt}</p>
       </div>
 
+      {!revealed && (
+        <p className="cue">
+          Think it through, then press <kbd>Space</kbd> to reveal.
+        </p>
+      )}
+
       {!revealed && hints.length > 0 && (
         <div className="hints">
           {hints.slice(0, hintsShown).map((h) => (

@@ -4,6 +4,8 @@ export const rateLimiter: Problem = {
   id: 'rate-limiter',
   title: 'Design a Rate Limiter',
   summary: 'Cap how many requests each client can make (e.g. 100/min) across a fleet of API servers, quickly and fairly, without becoming a bottleneck itself.',
+  difficulty: 'beginner',
+  tags: ['algorithms', 'Redis', 'API gateway'],
   steps: [
     {
       phase: 'requirements',

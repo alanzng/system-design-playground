@@ -4,6 +4,8 @@ export const notificationSystem: Problem = {
   id: 'notification-system',
   title: 'Design a Notification System',
   summary: 'Send push, SMS and email notifications for many services: reliably, without duplicates, respecting user preferences and provider limits.',
+  difficulty: 'intermediate',
+  tags: ['queues', 'retries', 'idempotency'],
   steps: [
     {
       phase: 'requirements',

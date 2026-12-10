@@ -57,6 +57,8 @@ const problem: Problem = {
   id: 'fixture',
   title: 'Fixture',
   summary: '',
+  difficulty: 'beginner',
+  tags: ['caching'],
   steps: [
     { phase: 'architecture', title: 's1', prompt: 'p', answer: 'a', diagram: { addNodes: [n('client'), n('app', 1)], addEdges: [{ from: 'client', to: 'app' }] } },
     { phase: 'architecture', title: 's2', prompt: 'p', answer: 'a', diagram: { addNodes: [n('db', 2)], addEdges: [{ from: 'app', to: 'db' }], updateNodes: [{ id: 'app', label: 'App Servers' }] } },
